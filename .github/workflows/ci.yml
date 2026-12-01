@@ -285,7 +285,7 @@ jobs:
       - name: Set up Flutter
         # The connectors depend on flutter_sangfor (a Flutter plugin), so the
         # resolve needs the Flutter SDK, exactly as publish.yml installs it.
-        uses: flutter-actions/setup-flutter@6e2468fd827c4a7337cd4b835a6049b78bc0bd1f
+        uses: flutter-actions/setup-flutter@0e3ac53a5126c46be01612423cf26b5d59018adc
 
       - name: Install dependencies (retry through pub.dev propagation)
         working-directory: packages/${{ matrix.package }}
