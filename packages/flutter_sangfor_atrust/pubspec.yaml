@@ -1,6 +1,6 @@
 name: flutter_sangfor_atrust
 description: aTrust connector for the flutter_sangfor package family.
-version: 0.0.16
+version: 0.0.15
 repository: https://github.com/TsinbeiLabs/flutter_sangfor
 
 environment:

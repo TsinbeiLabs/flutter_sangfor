@@ -2,7 +2,7 @@ import { VpnExtensionAbility, vpnExtension, connection } from '@kit.NetworkKit';
 import { Want } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
-import { SangforVpnConfig, readVpnConfig, vpnSocketPath } from './VpnBridge';
+import { SangforVpnConfig, acknowledgeVpnPermissionRequest, readVpnConfig, vpnSocketPath } from './VpnBridge';
 import { sendFd } from 'libflutter_sangfor.so';
 
 const TAG = 'flutter_sangfor';
@@ -30,6 +30,7 @@ export class SangforVpnExtAbility extends VpnExtensionAbility {
   private tunFd = -1;
 
   onCreate(want: Want): void {
+    if (acknowledgeVpnPermissionRequest(this.context)) return;
     const config = readVpnConfig(this.context);
     if (config == null) {
       console.error(TAG, 'vpn extension: config file is missing');

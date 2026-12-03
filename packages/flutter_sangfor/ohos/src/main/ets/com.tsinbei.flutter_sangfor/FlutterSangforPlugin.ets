@@ -14,6 +14,9 @@ import { startFdListener, pollFd, stopFdListener } from 'libflutter_sangfor.so';
 import {
   SangforVpnConfig,
   VPN_EXTENSION_ABILITY_NAME,
+  beginVpnPermissionRequest,
+  isVpnPermissionConfirmed,
+  clearVpnPermissionRequest,
   vpnSocketPath,
   writeVpnConfig
 } from './VpnBridge';
@@ -34,6 +37,7 @@ export class FlutterSangforPlugin implements FlutterPlugin, MethodCallHandler {
   private context: common.Context | null = null;
   private bundleName = '';
   private state = 'disconnected';
+  private permissionConfirmed = false;
 
   getUniqueClassName(): string {
     return 'FlutterSangforPlugin';
@@ -90,12 +94,10 @@ export class FlutterSangforPlugin implements FlutterPlugin, MethodCallHandler {
         result.success(null);
         break;
       case 'vpnPrepare':
-        // No pre-grant step exists: the system prompts for authorization
-        // when the extension starts for the first time.
-        result.success(true);
+        result.success(this.permissionConfirmed);
         break;
       case 'vpnRequestPermission':
-        result.success(true);
+        this.handlePermissionRequest(result);
         break;
       case 'vpnStart':
         this.handleVpnStart(call, result);
@@ -119,6 +121,51 @@ export class FlutterSangforPlugin implements FlutterPlugin, MethodCallHandler {
     return capabilities;
   }
 
+  private async handlePermissionRequest(result: MethodResult): Promise<void> {
+    const context = this.context;
+    if (context == null || this.bundleName.length === 0) {
+      result.error('no_context', 'The plugin is not attached.', null);
+      return;
+    }
+    if (this.state === 'connected') {
+      result.success(true);
+      return;
+    }
+    this.permissionConfirmed = false;
+    // The public OHOS API authorizes by starting the extension. Wait for
+    // onCreate to acknowledge that authorization completed; dispatch alone
+    // does not prove that the user accepted. This mode never creates a TUN.
+    let failure: BusinessError | null = null;
+    try {
+      beginVpnPermissionRequest(context);
+      await vpnExtension.startVpnExtensionAbility({
+        bundleName: this.bundleName,
+        abilityName: VPN_EXTENSION_ABILITY_NAME
+      });
+      const deadline = Date.now() + FlutterSangforPlugin.START_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        if (isVpnPermissionConfirmed(context)) {
+          this.permissionConfirmed = true;
+          break;
+        }
+        await FlutterSangforPlugin.delay(FlutterSangforPlugin.POLL_INTERVAL_MS);
+      }
+    } catch (e) {
+      failure = e as BusinessError;
+    } finally {
+      await vpnExtension.stopVpnExtensionAbility({
+        bundleName: this.bundleName,
+        abilityName: VPN_EXTENSION_ABILITY_NAME
+      }).catch((): void => {});
+      clearVpnPermissionRequest(context);
+    }
+    if (failure != null) {
+      result.error('vpn_permission_failed', `${failure.code} ${failure.message}`, null);
+    } else {
+      result.success(this.permissionConfirmed);
+    }
+  }
+
   private async handleVpnStart(call: MethodCall, result: MethodResult): Promise<void> {
     const context = this.context;
     if (context == null || this.bundleName.length === 0) {
@@ -137,6 +184,7 @@ export class FlutterSangforPlugin implements FlutterPlugin, MethodCallHandler {
       blockedApplications: (call.argument('blockedApplications') as string[]) ?? new Array<string>(),
     };
     try {
+      clearVpnPermissionRequest(context);
       writeVpnConfig(context, config);
     } catch (e) {
       result.error('vpn_config_failed', 'Could not write the VPN config file.', null);
@@ -165,6 +213,7 @@ export class FlutterSangforPlugin implements FlutterPlugin, MethodCallHandler {
     while (Date.now() < deadline) {
       const fd = pollFd();
       if (fd >= 0) {
+        this.permissionConfirmed = true;
         this.state = 'connected';
         result.success(fd);
         return;
