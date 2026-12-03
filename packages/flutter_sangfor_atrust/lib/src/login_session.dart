@@ -85,10 +85,15 @@ class ATrustLoginSession {
 
     var ticket = '';
     if (!config.isLoggedIn) {
+      final loginDomain = options.loginDomain.isEmpty
+          ? config.authMethods
+              .where((method) => method.authType == 'auth/psw')
+              .map((method) => method.loginDomain)
+              .firstWhere((domain) => domain.isNotEmpty, orElse: () => '')
+          : options.loginDomain;
       final methodAvailable = config.authMethods.any(
         (method) =>
-            method.authType == 'auth/psw' &&
-            method.loginDomain == options.loginDomain,
+            method.authType == 'auth/psw' && method.loginDomain == loginDomain,
       );
       if (!methodAvailable) {
         throw const ATrustApiException(
@@ -100,7 +105,7 @@ class ATrustLoginSession {
         server: options.server,
         username: options.username,
         password: options.password,
-        loginDomain: options.loginDomain,
+        loginDomain: loginDomain,
         config: config,
         deviceId: options.deviceId,
       );
@@ -120,7 +125,7 @@ class ATrustLoginSession {
         deviceId: options.deviceId,
       );
       await _completeSecondaryAuth(
-        options,
+        _withLoginDomain(options, loginDomain),
         ATrustSecondaryAuthenticator(
           server: options.server,
           csrfToken: config.csrfToken!,
@@ -153,6 +158,22 @@ class ATrustLoginSession {
       antiMitm: config.antiMitm,
     );
   }
+
+  ATrustLoginOptions _withLoginDomain(
+    ATrustLoginOptions options,
+    String loginDomain,
+  ) =>
+      ATrustLoginOptions(
+        server: options.server,
+        username: options.username,
+        password: options.password,
+        loginDomain: loginDomain,
+        deviceId: options.deviceId,
+        smsCodeProvider: options.smsCodeProvider,
+        totpCodeProvider: options.totpCodeProvider,
+        radiusCodeProvider: options.radiusCodeProvider,
+        customSmsCodeProvider: options.customSmsCodeProvider,
+      );
 
   Future<ATrustAuthenticatedSession> resume(
     ATrustSessionSnapshot snapshot,

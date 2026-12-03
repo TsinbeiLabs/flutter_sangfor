@@ -738,6 +738,24 @@ void main() {
         client.paths.where((path) => path.endsWith('/auth/sms')), hasLength(2));
   });
 
+  test('selects the advertised password domain when the caller leaves it blank',
+      () async {
+    final client = LoginFakeHttpClient();
+    final session = await ATrustLoginSession(client: client).login(
+      ATrustLoginOptions(
+        server: Uri.parse('https://vpn.example.test'),
+        username: 'alice',
+        password: 'secret',
+        loginDomain: '',
+        deviceId: 'device-1',
+        smsCodeProvider: (_) async => '123456',
+      ),
+    );
+
+    expect(session.username, 'alice');
+    expect(client.paths, contains('/passport/v1/auth/psw'));
+  });
+
   test('persists SID cookies across post-login requests', () async {
     final inner = SessionFakeHttpClient();
     final session = ATrustSessionClient(inner: inner);

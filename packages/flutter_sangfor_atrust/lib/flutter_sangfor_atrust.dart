@@ -133,12 +133,6 @@ class ATrustConnector implements SangforConnector {
         dryRun: true,
       );
     }
-    if (options.loginDomain == null || options.loginDomain!.isEmpty) {
-      throw const SangforException(
-        SangforErrorCode.invalidOptions,
-        'aTrust loginDomain is required for the Dart protocol connector',
-      );
-    }
     if (authMethod != ATrustAuthMethod.password) {
       throw const SangforException(
         SangforErrorCode.unsupported,
@@ -156,7 +150,7 @@ class ATrustConnector implements SangforConnector {
         server: options.server,
         username: options.username,
         password: options.password,
-        loginDomain: options.loginDomain!,
+        loginDomain: options.loginDomain?.trim() ?? '',
         deviceId: options.deviceId!,
         smsCodeProvider: smsCodeProvider,
         totpCodeProvider: totpCodeProvider,
