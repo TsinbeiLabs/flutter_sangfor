@@ -26,7 +26,7 @@ jobs:
           channel: stable
           cache: true
       - name: Check lockstep package versions
-        working-directory: ../..
+        working-directory: ${{ github.workspace }}
         run: dart tool/check_package_versions.dart
       - name: Point connectors at the local root package
         # Lockstep releases reference a root version that is not on pub.dev
