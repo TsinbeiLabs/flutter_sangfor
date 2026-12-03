@@ -323,3 +323,6 @@
 * Add platform TUN adapters: `WintunDevice` (Windows), `TunDevice` (Linux),
   `AndroidVpnDevice` (VpnService), `UtunDevice` (macOS), and `IosVpnDevice`
   (NetworkExtension packet tunnel with loopback IPC).
+## 0.0.16
+
+* Publish the lockstep package release that supports optional aTrust login domains.

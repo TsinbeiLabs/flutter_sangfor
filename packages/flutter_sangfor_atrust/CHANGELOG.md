@@ -96,3 +96,6 @@
 * Add the L3 tunnel with keep-alives and dual packet-stream demux.
 * Add TCP tunnel channels with `dialTcp` for user-space sockets exposed via
   the shared `SangforTcpStream` boundary.
+## 0.0.16
+
+* Infer the password authentication domain from the gateway when the caller leaves it blank.

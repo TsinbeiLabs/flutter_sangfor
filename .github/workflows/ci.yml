@@ -25,6 +25,9 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Check lockstep package versions
+        working-directory: ../..
+        run: dart tool/check_package_versions.dart
       - name: Point connectors at the local root package
         # Lockstep releases reference a root version that is not on pub.dev
         # yet; dependency_overrides bypasses version resolution so tests run

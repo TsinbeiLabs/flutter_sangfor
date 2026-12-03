@@ -63,3 +63,6 @@
   DNS query/parse over the tunnel, and a retransmitting client TCP state
   machine with out-of-order reassembly and zero-window probing.
 * Add `dialTcp` and a userspace TCP proxy over the L3 tunnel.
+## 0.0.16
+
+* Publish the lockstep package release with the updated Sangfor core dependency.
